@@ -18,7 +18,6 @@ from homeassistant.const import (
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 from .const import (
-    DEFAULT_CALL_DELAY,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SLEEP,
     DEFAULT_TIMEOUT,
@@ -80,14 +79,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # The first refresh and the platform setup must run before async_setup_entry returns.
+    # Home Assistant only allows async_config_entry_first_refresh while the entry is in
+    # SETUP_IN_PROGRESS; a delayed start ran after the entry was LOADED, raised ConfigEntryError
+    # and left all entities unavailable after every restart or reload.
+    await async_start()
+
     if is_new:
-        await async_start()
         await asyncio.sleep(DEFAULT_SLEEP)
-    else:
-        hass.loop.call_later(
-            DEFAULT_CALL_DELAY,
-            lambda: hass.async_create_task(async_start(True)),
-        )
 
     async def async_stop(event: Event) -> None:
         """Async stop"""
