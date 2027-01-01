@@ -701,7 +701,12 @@ class LedFxUpdater(DataUpdateCoordinator):
             field: LedFxEntityDescription | None = None
             signal: str | None = None
 
-            if isinstance(info[ATTR_FIELD], NumberEntityDescription):
+            # Check the stored field type, not isinstance: Home Assistant builds entity descriptions
+            # through frozen_dataclass_compat, so an instance is not an instance of the imported
+            # NumberEntityDescription class and every isinstance check here returned False.
+            field_type: str | None = info.get(ATTR_FIELD_TYPE)
+
+            if field_type == "number":
                 if f"{code}_{prop}" in self.numbers:
                     continue
 
@@ -718,7 +723,7 @@ class LedFxUpdater(DataUpdateCoordinator):
 
                 if self.new_number_callback:
                     signal = SIGNAL_NEW_NUMBER
-            elif isinstance(info[ATTR_FIELD], SwitchEntityDescription):
+            elif field_type == "switch":
                 if f"{code}_{prop}" in self.switches:
                     continue
 
@@ -735,7 +740,7 @@ class LedFxUpdater(DataUpdateCoordinator):
 
                 if self.new_switch_callback:
                     signal = SIGNAL_NEW_SWITCH
-            elif isinstance(info[ATTR_FIELD], SelectEntityDescription):
+            elif field_type in ("select", "color"):
                 if f"{code}_{prop}" in self.selects:
                     continue
 
